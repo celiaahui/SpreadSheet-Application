@@ -1,86 +1,217 @@
 
 # Spreadsheet Application
 
-A spreadsheet application built with **C# and .NET**, focusing on formula evaluation, cell dependency management, and object-oriented software design.
+An interactive spreadsheet application built with **C#, .NET 10, and Blazor**, combining a custom spreadsheet engine with a graphical user interface.
 
-This project implements the core logic of a spreadsheet engine, with a graphical user interface currently under development.
-
-## Technologies Used
-
-- **Programming Language:** C#
-- **Framework:** .NET
-- **Testing Framework:** MSTest
-- **IDE:** JetBrains Rider
-- **Version Control:** Git & GitHub
+The project demonstrates object-oriented programming, algorithm design, dependency management, formula evaluation, automated testing, and interactive web development.
 
 ## Features
 
-### 1. Formula Evaluation
-- Parses and evaluates mathematical expressions.
-- Supports arithmetic operations and operator precedence.
-- Handles cell references within formulas.
-- Validates formulas and handles invalid expressions.
+### Interactive Spreadsheet Interface
 
-### 2. Dependency Graph
-- Tracks dependencies between spreadsheet cells.
-- Manages relationships between dependent cells.
-- Supports recalculation when referenced cells change.
+- Interactive spreadsheet grid built with Blazor.
+- Select and edit spreadsheet cells.
+- Enter text, numerical values, and formulas.
+- Display calculated cell values.
+- Apply changes and update dependent cells.
+- Clear spreadsheet contents.
+- Undo and redo spreadsheet edits.
+- Save and load spreadsheet files.
+- Navigate between the spreadsheet interface and the About page.
 
-### 3. Spreadsheet Engine
-- Manages cell contents and calculated values.
-- Supports numbers, text, and formulas.
-- Tracks non-empty cells.
-- Handles invalid cell names and circular dependencies.
+### Formula Evaluation
 
-### 4. Unit Testing
-- Uses MSTest for automated testing.
-- Tests formula evaluation and dependency management.
-- Validates spreadsheet operations and exception handling.
+- Parse and evaluate mathematical expressions.
+- Support arithmetic operators and parentheses.
+- Handle spreadsheet cell references.
+- Apply operator precedence.
+- Validate formula syntax.
+- Detect and handle invalid formulas.
+
+### Dependency Management
+
+- Track dependencies between spreadsheet cells.
+- Maintain relationships between referenced and dependent cells.
+- Automatically recalculate affected values when cell contents change.
+- Detect circular dependencies.
+- Use a directed graph to manage recalculation order.
+
+### File Management
+
+- Save spreadsheet data using JSON serialization.
+- Load previously saved spreadsheets.
+- Preserve cell contents across sessions.
+- Restore spreadsheet data through the graphical interface.
+
+### Automated Testing
+
+- Unit tests written with MSTest.
+- Tests for formula parsing and evaluation.
+- Tests for dependency graph operations.
+- Tests for spreadsheet behavior and exception handling.
+
+## Technologies Used
+
+| Technology | Purpose |
+|------------|---------|
+| C# | Application logic and spreadsheet engine |
+| .NET 10 | Application framework |
+| Blazor | Interactive graphical user interface |
+| Razor Components | UI structure and event handling |
+| CSS | Interface styling |
+| JSON | Spreadsheet serialization |
+| MSTest | Automated unit testing |
+| Git & GitHub | Version control |
+| JetBrains Rider | Development environment |
+
+## Project Architecture
+
+The application is divided into independent components to separate responsibilities and improve maintainability.
+
+### DependencyGraph
+
+Manages relationships between spreadsheet cells using a directed graph. It determines which cells depend on others and supports dependency updates.
+
+### Formula
+
+Parses, validates, and evaluates mathematical expressions, including expressions containing spreadsheet cell references.
+
+### Spreadsheets
+
+Implements the spreadsheet engine, including cell contents, calculated values, dependency tracking, recalculation, and file serialization.
+
+### GUI
+
+Provides an interactive web interface built with Blazor.
+
+The interface allows users to interact with the spreadsheet engine through a visual grid, edit cells, manage changes, and save or load spreadsheet data.
+
+The application also includes a dedicated About page.
+
+### Testing Projects
+
+DependencyGraphTests, FormulaTests, and SpreadsheetTests contain automated tests for the application's core components.
 
 ## Project Structure
 
 ```text
-Spreadsheet-Application/
+SpreadSheet-Application/
 ├── DependencyGraph/
 ├── DependencyGraphTests/
 ├── Formula/
 ├── FormulaTests/
 ├── Spreadsheets/
 ├── SpreadsheetTests/
+├── GUI/
+│   ├── Components/
+│   │   ├── Layout/
+│   │   └── Pages/
+│   │       ├── About.razor
+│   │       ├── SpreadsheetPage.razor
+│   │       └── SpreadsheetPage.razor.cs
+│   ├── wwwroot/
+│   ├── GUI.csproj
+│   └── Program.cs
 ├── Spreadsheet.sln
 ├── .gitignore
 └── README.md
 ```
 
+## Getting Started
+
+### Prerequisites
+
+- .NET 10 SDK
+- JetBrains Rider, Visual Studio, or another compatible C# editor
+- A modern web browser
+
+### Installation
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/celiaahui/SpreadSheet-Application.git
+```
+
+**2. Navigate to the project directory**
+
+```bash
+cd SpreadSheet-Application
+```
+
+**3. Restore dependencies**
+
+```bash
+dotnet restore Spreadsheet.sln
+```
+
+**4. Build the solution**
+
+```bash
+dotnet build Spreadsheet.sln
+```
+
+**5. Run the application**
+
+```bash
+dotnet run --project GUI/GUI.csproj
+```
+
+**6. Open the application**
+
+Open the localhost address displayed in the terminal.
+
+You can now interact with the spreadsheet through your web browser.
+
+## Running Tests
+
+Run the automated test projects using:
+
+```bash
+dotnet test Spreadsheet.sln
+```
+
+## Screenshots
+
+Screenshots of the application will be added to demonstrate:
+
+- The spreadsheet interface
+- Cell editing and formula evaluation
+- Undo and redo functionality
+- Save and load operations
+
+## Technical Highlights
+
+This project demonstrates:
+
+- Object-oriented programming and modular software design.
+- Graph-based dependency management.
+- Mathematical expression parsing and evaluation.
+- Exception handling and input validation.
+- JSON serialization and file management.
+- Interactive UI development using Blazor.
+- Event-driven programming.
+- Automated unit testing and debugging.
+
 ## Development Status
 
-**Status: In Progress**
+**Status: Functional Application — Further Improvements Planned**
 
-The core spreadsheet engine has been implemented.
+The spreadsheet engine and graphical user interface have been implemented.
 
-### Next Steps
-- [ ] Develop a graphical user interface (GUI).
-- [ ] Create an interactive spreadsheet grid.
-- [ ] Allow users to edit cells through the interface.
-- [ ] Display calculated values in real time.
-- [ ] Integrate the GUI with the spreadsheet engine.
-- [ ] Add screenshots of the completed application.
+### Future Improvements
 
-## What I Learned
-
-Through this project, I gained hands-on experience with:
-
-- Object-oriented programming in C#.
-- Designing and implementing data structures.
-- Managing dependencies using graph-based structures.
-- Parsing and evaluating mathematical expressions.
-- Writing automated unit tests.
-- Building modular and maintainable software.
+- [ ] Add screenshots and a demonstration video.
+- [ ] Improve the user interface and responsiveness.
+- [ ] Expand spreadsheet editing capabilities.
+- [ ] Add additional keyboard shortcuts.
+- [ ] Increase automated test coverage.
+- [ ] Improve performance for larger spreadsheets.
 
 ## Author
 
 **Celia Ahui**
 
-Computer Science Student
+Computer Science & Mathematics Student
 
 [GitHub Profile](https://github.com/celiaahui)
