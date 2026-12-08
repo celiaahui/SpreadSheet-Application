@@ -1,0 +1,597 @@
+﻿@namespace GUI.Components.Pages
+@page "/sheets"
+@rendermode InteractiveServer
+@inherits LayoutComponentBase
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Spreadsheet</PageTitle>
+
+<div class="sheet-controls">
+    <div class="sheet-toolbar">
+        <button class="btn btn-primary" @onclick="SaveFile">
+            Save
+        </button>
+
+        <button class="btn btn-outline-secondary"
+                @onclick="Undo"
+                disabled="@(undoHistory.Count == 0)">
+            Undo
+        </button>
+
+        <button class="btn btn-outline-secondary"
+                @onclick="Redo"
+                disabled="@(redoHistory.Count == 0)">
+            Redo
+        </button>
+        <div class="sheet-load">
+            <label for="load-file">Load</label>
+            <InputFile id="load-file"
+                       type="file"
+                       OnChange="HandleFileChooser" />
+        </div>
+
+        <button class="btn btn-outline-danger sheet-clear"
+                @onclick="ClearSpreadsheet">
+            Clear
+        </button>
+    </div>
+
+    <div class="sheet-info">
+        <div class="sheet-field">
+            <label for="selected-cell-name">Selected cell</label>
+            <input id="selected-cell-name"
+                   type="text"
+                   value="@SelectedCellName"
+                   readonly />
+        </div>
+
+        <div class="sheet-field">
+            <label for="selected-cell-value">Value</label>
+            <input id="selected-cell-value"
+                   type="text"
+                   value="@SelectedCellValue"
+                   readonly />
+        </div>
+    </div>
+
+    <div class="sheet-editor">
+        <div class="sheet-field sheet-contents">
+            <label for="selected-cell-contents">Contents</label>
+            <input id="selected-cell-contents"
+                   type="text"
+                   @bind="SelectedCellContents"
+                   @bind:event="oninput"
+                   @onkeydown="HandleContentsKeyDown" />
+        </div>
+
+        <button class="btn btn-primary" @onclick="ApplyContents">
+            Apply
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <p role="alert" class="text-danger sheet-error">
+            @ErrorMessage
+        </p>
+    }
+</div>
+
+<div class="chart-tools">
+    <strong>Selected range: @SelectedRange</strong>
+
+    <label for="chart-type">Chart type</label>
+    <select id="chart-type" @bind="selectedChartType">
+        <option value="bar">Bar Chart</option>
+        <option value="line">Line Chart</option>
+        <option value="pie">Pie Chart</option>
+    </select>
+
+    <label for="chart-direction">Series</label>
+    <select id="chart-direction" @bind="chartDirection">
+        <option value="rows">Each Row</option>
+        <option value="columns">Each column</option>
+    </select>
+
+    <button class="btn btn-primary" @onclick="CreateChart">
+        Create chart
+    </button>
+</div>
+
+<p role="alert" class="text-danger">@chartError</p>
+
+<div class="selection-chart-container">
+    <canvas id="selection-chart"
+            width="900"
+            height="420"
+            role="img"
+            aria-label="Chart generated from the selected spreadsheet cells">
+    </canvas>
+</div>
+<div>
+    <div class="table-container">
+        <div class="scrollable">
+            <table class="table table-bordered">
+                <thead>
+                    <tr class="fixed-header">
+                        <th scope="col">&nbsp;</th>
+                        @for ( int col = 0; col < Cols; col++ )
+                        {
+                            int columnIndex = col;
+
+                            <th scope="col"
+                                class="range-header"
+                                @onclick="() => SelectColumn(columnIndex)">
+                                @Alphabet[col]
+                            </th>
+                        }
+                    </tr>
+                </thead>
+
+                <tbody>
+                @for (int row = 0; row < Rows; row++)
+                {
+                    int rowIndex = row;
+
+                    <tr style="padding:0 !important;">
+                        <th style="padding:0 !important;"
+                            scope="row"
+                            class="fixed-column range-header"
+                            @onclick="() => SelectRow(rowIndex)">
+                            @(row + 1)
+                        </th>
+
+                        @for (int col = 0; col < Cols; col++)
+                        {
+                            int r = row;
+                            int c = col;
+
+                            <td @onclick="(Microsoft.AspNetCore.Components.Web.MouseEventArgs args) => SelectGridCell(r, c, args)"
+                                @ondblclick="() => BeginCellEdit(r, c)"
+                                class="@(IsInSelectedRange(r, c) ? "range-selected" : "")"
+                                style="padding:0 !important;">
+
+                                    @if (editingCell && r == selectedRow && c == selectedCol)
+                                    {
+                                        <input id="grid-cell-editor"
+                                               class="grid-cell-editor"
+                                               aria-label="Edit selected cell"
+                                               @bind="SelectedCellContents"
+                                               @bind:event="oninput"
+                                               @onkeydown="HandleCellEditorKeyDown"
+                                               @onkeydown:stopPropagation="true"
+                                               @onclick:stopPropagation="true"
+                                               @ondblclick:stopPropagation="true" />
+                                    }
+                                    else
+                                    {
+                                        <p class="spreadcell">@CellsBackingStore[r, c]</p>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .spreadcell {
+        width: 150px;
+        height: 40px;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    .fixed-header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background-color: #ffffff !important;
+    }
+
+    .fixed-column {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: #ffffff !important;
+    }
+
+    .scrollable {
+        white-space: nowrap; /* Ensures no line breaks within cells */
+        width: 1000px;
+        height: 500px;
+        margin: -1px;
+    }
+
+    .sheet-controls {
+        padding: 20px;
+        margin-bottom: 20px;
+        background: #f8fafc;
+        border: 1px solid #dce3eb;
+        border-radius: 10px;
+    }
+
+    .sheet-toolbar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-bottom: 16px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid #dce3eb;
+    }
+
+    .sheet-load {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .sheet-load input {
+        max-width: 100%;
+    }
+
+    .sheet-clear {
+        margin-left: auto;
+    }
+
+    .sheet-info {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+
+    .sheet-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .sheet-field label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #475569;
+    }
+
+    .sheet-field input {
+        width: 100%;
+        height: 40px;
+        padding: 8px 12px;
+        border: 1px solid #b8c4d2;
+        border-radius: 6px;
+    }
+
+    .sheet-field input[readonly] {
+        background: #edf1f5;
+    }
+
+    .sheet-editor {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+    }
+
+    .sheet-contents {
+        flex: 1;
+    }
+
+    .sheet-controls .btn {
+        min-height: 40px;
+    }
+
+    .sheet-error {
+        margin: 12px 0 0;
+    }
+
+    .grid-cell-editor {
+        box-sizing: border-box;
+        width: 150px;
+        height: 40px;
+        padding: 6px;
+        border: 2px solid #2563eb;
+        outline: none;
+        background: white;
+    }
+
+    .table td.range-selected {
+        background-color: #dbeafe !important;
+        box-shadow: inset 0 0 0 1px #93c5fd;
+    }
+
+    .range-header {
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .range-header:hover {
+        background-color: #dbeafe !important;
+    }
+
+    .chart-tools {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .chart-tools select {
+        padding: 8px;
+        border: 1px solid #b8c4d2;
+        border-radius: 6px;
+    }
+
+    .selection-chart-container {
+        overflow-x: auto;
+        margin-bottom: 20px;
+    }
+
+    #selection-chart {
+        display: block;
+        width: 100%;
+        min-width: 650px;
+        max-width: 1000px;
+        height: auto;
+    }
+
+    /* Prevent Shift-click from selecting the page's text. */
+    .table .spreadcell {
+        user-select: none;
+    }
+
+ 
+</style>
+
+
+<script type="text/javascript">
+    function focusElement(id) {
+        console.log(`looking for: ${id}`);
+        var element = document.getElementById(id);
+        if (element) {
+            console.log(`focusing element: ${id} ${element}`)
+            element.focus();
+        }
+    }
+
+    window.addKeyPressListener = function (dotNetObject) {
+        console.log("registering key press event handler");
+        document.addEventListener('keydown', function (event) {
+            console.log(`got key: ${event.key}`);
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+                event.preventDefault(); // Prevent arrow keys from scrolling
+            }
+            dotNetObject.invokeMethodAsync('HandleKeyPress', event.key);
+        });
+    };
+
+    function downloadFile(fileName, fileContent) {
+        console.log(`download file ${fileName}`);
+        // Create a blob with the file content
+        const blob = new Blob([fileContent], { type: "text/plain" });
+
+        // Create a link element
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+
+        // Append the anchor element to the body
+        document.body.appendChild(a);
+
+        // Click the link to trigger download
+        a.click();
+
+        // Remove the anchor element from the DOM
+        document.body.removeChild(a);
+    }
+
+    // Draws the selected numeric data without an external chart library.
+    window.drawSelectionChart = function (type, labels, names, series) {
+        const canvas = document.getElementById("selection-chart");
+        const ctx = canvas.getContext("2d");
+        const colors = [
+            "#2563eb", "#ea580c", "#16a34a",
+            "#9333ea", "#dc2626", "#0891b2"
+        ];
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (series.length === 0) {
+            return "Select cells containing numeric values.";
+        }
+
+        if (type === "pie") {
+            if (series.length !== 1) {
+                return "For a pie chart, select one numeric series and choose its direction.";
+            }
+
+            const values = series[0];
+
+            if (values.some(value => value !== null && value < 0)) {
+                return "A pie chart cannot contain negative values.";
+            }
+
+            // Normalize before summing to avoid overflow with large numbers.
+            const maximum = Math.max(...values.filter(value => value !== null));
+
+            if (!(maximum > 0)) {
+                return "A pie chart needs at least one positive value.";
+            }
+
+            const total = values.reduce(
+                (sum, value) => sum + (value === null ? 0 : value / maximum), 0);
+
+            let angle = -Math.PI / 2;
+
+            values.forEach((value, index) => {
+                if (value === null || value === 0) return;
+
+                const fraction = (value / maximum) / total;
+                const nextAngle = angle + fraction * Math.PI * 2;
+
+                ctx.beginPath();
+                ctx.moveTo(300, 210);
+                ctx.arc(300, 210, 160, angle, nextAngle);
+                ctx.closePath();
+                ctx.fillStyle = colors[index % colors.length];
+                ctx.fill();
+
+                angle = nextAngle;
+            });
+
+            ctx.fillStyle = "#334155";
+            ctx.font = "14px sans-serif";
+            ctx.fillText(names[0], 520, 30);
+
+            // Wrap long legends into multiple columns.
+            values.forEach((value, index) => {
+                if (value === null) return;
+
+                const x = 510 + Math.floor(index / 18) * 120;
+                const y = 55 + (index % 18) * 19;
+
+                ctx.fillStyle = colors[index % colors.length];
+                ctx.fillRect(x, y - 10, 10, 10);
+                ctx.fillStyle = "#334155";
+
+                const percent = ((value / maximum) / total * 100).toFixed(1);
+                ctx.fillText(`${labels[index]}: ${percent}%`, x + 15, y);
+            });
+
+            return "";
+        }
+
+        const allValues = series.flat().filter(value => value !== null);
+        const maximum = Math.max(...allValues.map(value => Math.abs(value)));
+        const scale = maximum === 0 ? 1 : maximum;
+
+        // Work with normalized values to keep the calculations finite.
+        const low = Math.min(0, ...allValues.map(value => value / scale));
+        const high = Math.max(0, ...allValues.map(value => value / scale));
+        const span = high - low || 1;
+
+        const left = 100;
+        const top = 65;
+        const width = 760;
+        const height = 280;
+        const yPosition = value =>
+            top + height - ((value / scale - low) / span) * height;
+
+        ctx.font = "12px sans-serif";
+
+        // Draw horizontal grid lines and scale labels.
+        for (let tick = 0; tick <= 4; tick++) {
+            const normalized = low + span * tick / 4;
+            const y = top + height - tick * height / 4;
+
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.beginPath();
+            ctx.moveTo(left, y);
+            ctx.lineTo(left + width, y);
+            ctx.stroke();
+
+            ctx.fillStyle = "#475569";
+            ctx.fillText(
+                (normalized * scale).toPrecision(3), 5, y + 4);
+        }
+
+        const zeroY = yPosition(0);
+
+        ctx.strokeStyle = "#64748b";
+        ctx.beginPath();
+        ctx.moveTo(left, zeroY);
+        ctx.lineTo(left + width, zeroY);
+        ctx.stroke();
+
+        const slot = width / labels.length;
+        const labelStep = Math.max(1, Math.ceil(labels.length / 15));
+
+        labels.forEach((label, index) => {
+            if (index % labelStep !== 0) return;
+
+            ctx.fillStyle = "#475569";
+            ctx.textAlign = "center";
+            ctx.fillText(label, left + slot * (index + 0.5), top + height + 22);
+        });
+
+        ctx.textAlign = "left";
+
+        series.forEach((values, seriesIndex) => {
+            const color = colors[seriesIndex % colors.length];
+
+            ctx.fillStyle = color;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+
+            if (type === "bar") {
+                const barWidth = slot * 0.8 / series.length;
+
+                values.forEach((value, index) => {
+                    if (value === null) return;
+
+                    const x = left + slot * index + slot * 0.1
+                        + seriesIndex * barWidth;
+
+                    const y = yPosition(value);
+
+                    ctx.fillRect(
+                        x, Math.min(y, zeroY),
+                        barWidth, Math.abs(zeroY - y));
+                });
+            } else {
+                // Missing values break the line instead of becoming zeros.
+                ctx.beginPath();
+                let connected = false;
+
+                values.forEach((value, index) => {
+                    if (value === null) {
+                        connected = false;
+                        return;
+                    }
+
+                    const x = left + slot * (index + 0.5);
+                    const y = yPosition(value);
+
+                    if (connected) ctx.lineTo(x, y);
+                    else ctx.moveTo(x, y);
+
+                    connected = true;
+                });
+
+                ctx.stroke();
+
+                values.forEach((value, index) => {
+                    if (value === null) return;
+
+                    ctx.beginPath();
+                    ctx.arc(
+                        left + slot * (index + 0.5),
+                        yPosition(value), 3, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+        });
+
+        // Display the series legend across the top.
+        names.forEach((name, index) => {
+            const x = 100 + (index % 6) * 125;
+            const y = 18 + Math.floor(index / 6) * 17;
+
+            ctx.fillStyle = colors[index % colors.length];
+            ctx.fillRect(x, y - 9, 10, 10);
+            ctx.fillStyle = "#334155";
+            ctx.fillText(name, x + 15, y);
+        });
+
+        return "";
+    };
+
+</script>

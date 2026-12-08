@@ -20,6 +20,7 @@ namespace Spreadsheets;
 using Formula;
 using DependencyGraph;
 
+
 /// <summary>
 ///   <para>
 ///     Thrown to indicate that a change to a cell will cause a circular dependency.
@@ -120,12 +121,12 @@ public class Spreadsheet
     /// This dictionary contains the cells of the SpreadSheet. The Key of the
     /// dictionary represents the name of the cell and the value represents the Cell Object
     /// </summary>
-    private readonly Dictionary<string, Cell> _cells= new Dictionary<string, Cell>();
+    private  Dictionary<string, Cell> _cells= new Dictionary<string, Cell>();
     
     /// <summary>
     /// This dependency graph keeps track of the relationship between all the cells in the Spreadsheet
     /// </summary>
-    private readonly DependencyGraph _dependencyGraph = new DependencyGraph();
+    private  DependencyGraph _dependencyGraph = new DependencyGraph();
 
     /// <summary>
     /// Default Constructor that creates a new spreadsheet with only empty cells 
@@ -146,16 +147,19 @@ public class Spreadsheet
         /// <summary>
         /// Gets or sets the name of the cell.
         /// </summary>
+        [JsonIgnore]
         public string Name{get;set;}
         
         /// <summary>
         /// Gets or sets the contents of the cell: a string, double, or Formula.
         /// </summary>
+        [JsonIgnore]
         public object Content { get; set; }
         
         /// <summary>
         /// Gets or sets the value of the cell, which is not used yet.
         /// </summary>
+        [JsonIgnore]
         public object? Value { get; set; }
         
         public string StringForm
@@ -533,47 +537,74 @@ public class Spreadsheet
         try
         {
             string json = File.ReadAllText(filename);
-            Dictionary<string, Dictionary<string, Dictionary<string, string>>>? result = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, Dictionary<string, string>>>>(json);
-            
-            //Verify that the result isn't null
-            if (result == null)
-            {
-                throw new SpreadsheetReadWriteException("Invalid spreadsheet data."); 
-            }
-            //Get the real contents of the spreadsheet which is here the value of "Cells"
-            Dictionary<string, Dictionary<string, string>> cellsContent = result["Cells"];
-
-            if (cellsContent == null)
-            {
-                throw new SpreadsheetReadWriteException("Invalid spreadsheet data.");
-            }
-            //Iterates over each cell name in the dictionary and sets their contents;
-            foreach (string cellName in cellsContent.Keys)
-            {
-                
-                Dictionary<string, string> stringContent = cellsContent[cellName];
-
-                //Verify if the value of the cell is null 
-                if (stringContent == null)
-                {
-                    throw new SpreadsheetReadWriteException("Invalid spreadsheet data.");
-                }
-                string finalContent = stringContent["StringForm"];
-                
-                //Verify if the StringForm is null 
-                if (finalContent == null)
-                {
-                    throw new SpreadsheetReadWriteException("Invalid spreadsheet data.");
-                }
-                SetContentsOfCell(cellName,finalContent);
-            }
+            LoadFromJson(json);
         }
         catch
         {
             throw new SpreadsheetReadWriteException("Unable to load the Spreadsheet");
         }
 
-        Changed = false;
+        
+    }
+
+    public void LoadFromJson(string json)
+    {
+  
+               try
+                  {
+                      Dictionary<string, Dictionary<string, Dictionary<string, string>>>? result =
+                          JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, Dictionary<string, string>>>>(json);
+              
+                      // Verify that the result isn't null
+                      if (result == null)
+                      {
+                          throw new SpreadsheetReadWriteException("Invalid spreadsheet data.");
+                      }
+              
+                      // Get the real contents of the spreadsheet which is here the value of "Cells"
+                      Dictionary<string, Dictionary<string, string>> cellsContent = result["Cells"];
+              
+                      if (cellsContent == null)
+                      {
+                          throw new SpreadsheetReadWriteException("Invalid spreadsheet data.");
+                      }
+              
+                      // Build the loaded spreadsheet separately to protect the current data.
+                      Spreadsheet temporary = new Spreadsheet();
+              
+                      // Iterates over each cell name in the dictionary and sets their contents;
+                      foreach (string cellName in cellsContent.Keys)
+                      {
+                          Dictionary<string, string> stringContent = cellsContent[cellName];
+              
+                          // Verify if the value of the cell is null
+                          if (stringContent == null)
+                          {
+                              throw new SpreadsheetReadWriteException("Invalid spreadsheet data.");
+                          }
+              
+                          string finalContent = stringContent["StringForm"];
+              
+                          // Verify if the StringForm is null
+                          if (finalContent == null)
+                          {
+                              throw new SpreadsheetReadWriteException("Invalid spreadsheet data.");
+                          }
+              
+                          temporary.SetContentsOfCell(cellName, finalContent);
+                      }
+              
+                      // Replace the current data only after loading succeeds.
+                      _cells = temporary._cells;
+                      _dependencyGraph = temporary._dependencyGraph;
+                  }
+                  catch
+                  {
+                      throw new SpreadsheetReadWriteException("Unable to load the Spreadsheet");
+                  }
+              
+                  Changed = false;
+              
     }
 
 
@@ -588,39 +619,29 @@ public class Spreadsheet
     /// </exception>
     public void Save( string filename )
 	  {
-
-          try
-          {
-           
-             
-              Dictionary<string, Dictionary<string, string>> innerDictionary = new Dictionary<string, Dictionary<string, string>>();
-              foreach (string cellName in _cells.Keys)
+          
+              try
               {
-                  Cell oldValue =  _cells[cellName];
-                  if (oldValue == null)
-                  {
-                      throw new SpreadsheetReadWriteException("Unable to save the spreadsheet");
-                  }
-
-                  string text =  oldValue.StringForm;
-                  Dictionary<string, string> newValue = new Dictionary<string, string> { { "StringForm", text } };
-                  innerDictionary[cellName] = newValue;
+                  File.WriteAllText(filename, ToJson());
+              }
+              catch
+              {
+                  throw new SpreadsheetReadWriteException(
+                      "Unable to save the spreadsheet.");
               }
 
-              Dictionary<string, Dictionary<string, Dictionary<string, string>>> result =
-                  new Dictionary<string, Dictionary<string, Dictionary<string, string>>>
-                  {
-                      { "Cells" , innerDictionary }
-                  };
-              string json = JsonSerializer.Serialize(result);
-              File.WriteAllText(filename, json);
-          }
-          catch
-          {
-              throw new SpreadsheetReadWriteException("Unable to save the spreadsheet");
-          }
-          Changed = false;
+              Changed = false;
+          
       }
+    
+    /// <summary>
+    /// Returns the spreadsheet contents in JSON format.
+    /// </summary>
+    /// <returns>A JSON string containing Cells and their StringForms.</returns>
+    public string ToJson()
+    {
+        return JsonSerializer.Serialize(new { Cells = _cells });
+    }
 
     /// <summary>
     ///   <para>

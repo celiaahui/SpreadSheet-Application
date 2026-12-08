@@ -1,0 +1,288 @@
+﻿@page "/"
+
+<PageTitle>About our Spreadsheet</PageTitle>
+
+<div class="about-page">
+    <header class="about-intro">
+        <span class="about-badge">A little guide ✨</span>
+        <h1>Your numbers, a little clearer.</h1>
+        <p>
+            A spreadsheet for your ideas, calculations, and comparisons.
+            Start with a cell and see where it takes you.
+        </p>
+    </header>
+
+    <section class="about-card">
+        <h2>🌱 Getting started</h2>
+        <p>
+            The spreadsheet contains 26 columns, A–Z, and 50 rows.
+            A1 is selected when you start.
+        </p>
+        <ol>
+            <li>Click a cell to select it.</li>
+            <li>Enter text, a number, or a formula in Contents.</li>
+            <li>Click Apply or press Enter while editing Contents.</li>
+        </ol>
+        <p>
+            Formulas begin with <code>=</code>. For example, enter
+            <code>10</code> in A1 and <code>=A1*2</code> in B1.
+            B1 will display <strong>20</strong>.
+        </p>
+        <p>
+            <strong>Contents</strong> shows what you entered.
+            <strong>Value</strong> shows the result.
+            The grid displays values, and dependent cells update
+            after a successful edit.
+        </p>
+    </section>
+
+    <section class="about-card">
+        <h2>✏️ Edit your way</h2>
+        <p>
+            You can also double-click a cell to edit it directly.
+            Press Enter to apply the edit or Escape to cancel it.
+            Clicking another cell discards an unapplied edit.
+        </p>
+        <p>
+            Undo reverses a successful cell edit, and Redo restores it.
+            Making a new edit clears the Redo history.
+            Loading a file or using Clear resets both histories.
+        </p>
+    </section>
+
+    <section class="about-card">
+        <h2>💾 Keep your work</h2>
+        <p>
+            <strong>Save</strong> downloads the current spreadsheet
+            as a JSON-based <code>.sprd</code> file.
+            <strong>Load</strong> opens a saved spreadsheet and replaces
+            the current one.
+        </p>
+        <p>
+            <strong>Clear</strong> creates an empty spreadsheet and
+            selects A1 again. It immediately removes the current data,
+            including unsaved edits, and cannot be reversed with Undo.
+        </p>
+        <p class="about-tip">
+            Save anything you want to keep before using Clear
+            or loading another file. An unapplied draft is not saved.
+        </p>
+    </section>
+
+    <section class="about-card">
+        <h2>📊 Our additional features</h2>
+
+        <h3>Direct cell editing</h3>
+        <p>
+            Double-click editing provides a quicker way to enter data.
+            It uses the same validation and update method as Apply.
+        </p>
+
+        <h3>Undo and Redo</h3>
+        <p>
+            These buttons let you revisit earlier spreadsheet states,
+            including formulas and the values that depend on them.
+        </p>
+
+        <h3>Select and visualize</h3>
+        <p>
+            Click a cell, then hold Shift and click another cell
+            to select a rectangular range. Click a column letter
+            or a row number to select the entire column or row.
+            Selected cells are highlighted in blue.
+        </p>
+        <p>
+            Choose a chart type, choose whether each row or each column
+            represents a series, then click Create chart.
+        </p>
+        <ul>
+            <li><strong>Bar charts:</strong> compare numeric values.</li>
+            <li><strong>Line charts:</strong> show changes across ordered positions.</li>
+            <li><strong>Pie charts:</strong> show proportions within one numeric series.</li>
+        </ul>
+        <p>
+            Pie charts require one series with no negative values
+            and at least one positive value.
+            Empty cells, text, formula errors, and nonfinite numbers
+            are excluded from numeric chart data.
+            Missing values create gaps in line charts.
+        </p>
+        <p>
+            Chart labels currently use column letters or row numbers;
+            text cells are not automatically used as category labels.
+            Click Create chart again after changing data, the selection,
+            or chart options to refresh the drawing.
+        </p>
+        <p class="about-tip">
+            Charts and Undo/Redo history are not included in saved files.
+            Save preserves the spreadsheet's cell contents.
+        </p>
+    </section>
+
+    <section class="about-card">
+        <h2>🩹 When something goes wrong</h2>
+        <p>
+            An invalid formula or circular dependency rejects the edit.
+            A message appears separately from the cell values.
+            The previously accepted spreadsheet data should remain unchanged.
+        </p>
+        <p>
+            A valid formula can still produce a FormulaError,
+            such as division by zero or a reference to a cell without
+            a numeric value. This is a cell value rather than a rejected edit.
+            Its formula remains available in Contents for correction.
+        </p>
+    </section>
+
+    <section class="about-card">
+        <h2>🤝 How we used AI</h2>
+
+        <p>
+            We used ChatGPT through a chat interface, sharing code
+            and screenshots while developing the application.
+            It helped us write and organize the HTML/Razor and CSS,
+            which we had less experience with.
+        </p>
+
+        <p>
+            We worked on the C# code ourselves and asked ChatGPT
+            for explanations and guidance when we needed clarification.
+            ChatGPT also provided C# implementation snippets that
+            we integrated into our code for the additional features.
+        </p>
+
+        <p>
+            Examples include handling the Enter key,
+            clearing the spreadsheet, editing cells directly,
+            Undo/Redo, selecting cell ranges, rows and columns,
+            and preparing selected data for chart generation.
+            ChatGPT also provided JavaScript for drawing the charts.
+        </p>
+
+        <p>
+            We chose the features, integrated the suggested code,
+            tried the application, reported issues, and requested
+            changes to its behavior and presentation.
+            We asked for explanations to understand the code.
+            ChatGPT also helped draft this Help/About page.
+        </p>
+    </section>
+
+    <section class="about-card">
+        <h2>🧩 Design notes</h2>
+        <ul>
+            <li>
+                The Spreadsheet class manages cell contents,
+                calculations, and dependencies. The GUI manages
+                selection, editing, and presentation.
+            </li>
+            <li>
+                Undo/Redo uses JSON snapshots of spreadsheet contents.
+                Restoring a snapshot rebuilds values and dependencies.
+                This keeps the implementation simple, with a memory
+                cost that grows as edits are recorded.
+            </li>
+            <li>
+                Charts are drawn using the browser's built-in
+                HTML Canvas API. No external chart library or
+                additional installation is required.
+            </li>
+            <li>
+                Chart creation reads calculated cell values
+                without modifying spreadsheet contents.
+            </li>
+        </ul>
+    </section>
+
+    <footer class="about-footer">
+        Small cells. Plenty of possibilities. ✨
+    </footer>
+</div>
+
+<style>
+    .about-page {
+        max-width: 850px;
+        margin: 0 auto;
+        padding: 24px 12px 40px;
+        color: #334155;
+        line-height: 1.75;
+    }
+
+    .about-intro {
+        margin-bottom: 28px;
+        padding: 30px;
+        background: #eef2ff;
+        border-radius: 18px;
+    }
+
+    .about-badge {
+        display: inline-block;
+        margin-bottom: 14px;
+        padding: 4px 12px;
+        background: white;
+        border-radius: 20px;
+        color: #4338ca;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .about-intro h1 {
+        margin-bottom: 12px;
+        color: #1e293b;
+        font-size: 2.2rem;
+        font-weight: 700;
+    }
+
+    .about-intro p {
+        margin: 0;
+    }
+
+    .about-card {
+        margin-bottom: 18px;
+        padding: 26px;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        background: white;
+    }
+
+    .about-card h2 {
+        margin-bottom: 16px;
+        color: #1e293b;
+        font-size: 1.3rem;
+        font-weight: 700;
+    }
+
+    .about-card h3 {
+        margin-top: 20px;
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: #4338ca;
+    }
+
+    .about-card li {
+        margin-bottom: 8px;
+    }
+
+    .about-card code {
+        padding: 2px 6px;
+        background: #f1f5f9;
+        border-radius: 4px;
+        color: #4338ca;
+    }
+
+    .about-tip {
+        margin-top: 16px;
+        margin-bottom: 0;
+        padding: 14px 16px;
+        border-left: 3px solid #818cf8;
+        border-radius: 6px;
+        background: #f5f3ff;
+    }
+
+    .about-footer {
+        padding: 16px;
+        text-align: center;
+        color: #64748b;
+        font-size: 14px;
+    }
+</style>
