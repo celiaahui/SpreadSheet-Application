@@ -173,6 +173,11 @@ dotnet test Spreadsheet.sln
 
 ## Screenshots
 
+### Spreadsheet Application Interface
+
+![Spreadsheet Application](<Capture d’écran 2026-12-07 184954.png>)
+
+
 Screenshots of the application will be added to demonstrate:
 
 - The spreadsheet interface
